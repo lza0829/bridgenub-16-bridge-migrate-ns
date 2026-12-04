@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+.venv/
+venv/
+
+# 运行期本地库（测试一律用 tmp_path 临时库）
+backend/data/
+backend/tests/_testdata/
+*.db
+
+# Node / 前端构建
+frontend/node_modules/
+frontend/dist/
+npm-debug.log*
+
+# 编辑器 / 系统
+.DS_Store

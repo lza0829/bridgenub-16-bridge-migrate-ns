@@ -3,6 +3,7 @@ import { NavLink, Route, Routes } from "react-router-dom";
 import 联通屏 from "./pages/联通屏.jsx";
 import 对端口 from "./pages/对端口.jsx";
 import 桥盘台 from "./pages/桥盘台.jsx";
+import 桥迁域 from "./pages/桥迁域.jsx";
 import 挂缆单 from "./pages/挂缆单.jsx";
 import 网域袋 from "./pages/网域袋.jsx";
 import 通断试 from "./pages/通断试.jsx";
@@ -13,6 +14,7 @@ const 链 = [
   ["/", "联通屏"],
   ["/对端口", "对端口"],
   ["/桥盘台", "桥盘台"],
+  ["/桥迁域", "桥迁域"],
   ["/挂缆单", "挂缆单"],
   ["/网域袋", "网域袋"],
   ["/通断试", "通断试"],
@@ -47,6 +49,7 @@ export default function App() {
             <Route path="/" element={<联通屏 />} />
             <Route path="/对端口" element={<对端口 />} />
             <Route path="/桥盘台" element={<桥盘台 />} />
+            <Route path="/桥迁域" element={<桥迁域 />} />
             <Route path="/挂缆单" element={<挂缆单 />} />
             <Route path="/网域袋" element={<网域袋 />} />
             <Route path="/通断试" element={<通断试 />} />

@@ -1,5 +1,5 @@
 from app.db import 连接
-from app.modules import 桥纽栈
+from app.modules import 桥纽栈, 桥迁域闸
 
 空桩说明 = {
     "对端半截回滚": "空桩待实装",
@@ -17,7 +17,7 @@ from app.modules import 桥纽栈
     "只读口禁升": "空桩待实装",
     "扇出宽度闸": "空桩待实装",
     "拆桥半截收口": "空桩待实装",
-    "桥迁域闸": "空桩待实装",
+    "桥迁域闸": "桥连同挂缆迁域；迁链封印；源口回写闸；半截禁双忙",
     "休眠保挂态": "空桩待实装",
     "通断试同票": "空桩待实装",
     "对端忙点切": "空桩待实装",
@@ -26,18 +26,23 @@ from app.modules import 桥纽栈
     "口掩码继承": "空桩待实装"
 }
 
+
 def 初始化库() -> None:
     c = 连接()
     try:
         桥纽栈.初始化(c)
+        桥迁域闸.初始化(c)
         for 名, 说明 in 空桩说明.items():
+            态 = "实" if 名 == "桥迁域闸" else "空"
             c.execute(
                 "INSERT OR IGNORE INTO 空桩(名,说明,态) VALUES(?,?,?)",
-                (名, 说明, "空"),
+                (名, 说明, 态),
             )
         if c.execute("SELECT COUNT(*) FROM 网域袋").fetchone()[0] == 0:
             桥纽栈.演示清台(c)
         else:
             c.commit()
+        # 拉起核验：封印已写但源未空 / 目标未挂链的半截迁徙就地收口，禁双忙。
+        桥迁域闸.拉起核验(c)
     finally:
         c.close()

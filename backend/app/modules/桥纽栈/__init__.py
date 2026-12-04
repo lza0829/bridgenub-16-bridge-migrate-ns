@@ -140,7 +140,7 @@ def 演示建桥(c, 域号: str = "域甲") -> dict:
 
 def 挂缆入桥(c, 桥号: str = "", 口名: str = "") -> dict:
     if not 桥号:
-        桥 = c.execute("SELECT * FROM 桥盘台 WHERE 态='开' ORDER BY 建时 DESC LIMIT 1").fetchone()
+        桥 = c.execute("SELECT * FROM 桥盘台 WHERE 态='开' ORDER BY 建时 DESC, rowid DESC LIMIT 1").fetchone()
     else:
         桥 = c.execute("SELECT * FROM 桥盘台 WHERE 桥号=?", (桥号,)).fetchone()
     if not 桥:
@@ -149,7 +149,7 @@ def 挂缆入桥(c, 桥号: str = "", 口名: str = "") -> dict:
         raise 桥纽异常("封印桥不可挂缆")
     if not 口名:
         对 = c.execute(
-            "SELECT * FROM 对端口 WHERE 甲域=? AND 态='活' ORDER BY 成对时 DESC LIMIT 1",
+            "SELECT * FROM 对端口 WHERE 甲域=? AND 态='活' ORDER BY 成对时 DESC, rowid DESC LIMIT 1",
             (桥["所属域"],),
         ).fetchone()
         if not 对:
@@ -185,7 +185,7 @@ def 挂缆入桥(c, 桥号: str = "", 口名: str = "") -> dict:
 def 占忙点(c, 缆号: str = "") -> dict:
     if not 缆号:
         缆 = c.execute(
-            "SELECT * FROM 挂缆单 WHERE 态='挂' ORDER BY 挂时 DESC LIMIT 1"
+            "SELECT * FROM 挂缆单 WHERE 态='挂' ORDER BY 挂时 DESC, rowid DESC LIMIT 1"
         ).fetchone()
     else:
         缆 = c.execute("SELECT * FROM 挂缆单 WHERE 缆号=?", (缆号,)).fetchone()
@@ -220,7 +220,7 @@ def 强拆挂缆(c, 缆号: str) -> dict:
 def 通断一试(c, 源口: str = "", 目标口: str = "") -> dict:
     if not 源口 or not 目标口:
         对 = c.execute(
-            "SELECT * FROM 对端口 WHERE 态='活' ORDER BY 成对时 DESC LIMIT 1"
+            "SELECT * FROM 对端口 WHERE 态='活' ORDER BY 成对时 DESC, rowid DESC LIMIT 1"
         ).fetchone()
         if not 对:
             raise 桥纽异常("无活对端")
@@ -256,8 +256,33 @@ def 桥纽核(c) -> dict:
         ).fetchone()
         if not 对:
             问题.append(f"缆{缆['缆号']}口不在活对")
-    return {
+    # 桥迁域闸：吐源域 / 目标域 / 迁链封印有无 / 桥域前缀；
+    # 半截迁徙双忙计入漂移。懒导入避免与桥迁域闸的导入环。
+    迁域 = None
+    try:
+        from app.modules import 桥迁域闸
+
+        迁域 = 桥迁域闸.迁域核(c)
+        if 迁域.get("双忙"):
+            问题.append(f"桥链{迁域.get('桥号')}迁徙双忙禁")
+        for 半 in 迁域.get("半截链", []):
+            问题.append(
+                f"桥{半['桥号']}半截迁徙：源未空={半['源未空']} "
+                f"目标未挂链={半['目标未挂链']} 双忙={半['双忙']}"
+            )
+    except Exception as e:  # 迁域闸未就位不应拖垮主核
+        迁域 = {"核对异常": str(e)}
+    核 = {
         "核对位": "通过" if not 问题 else "漂移",
         "问题": 问题,
+        "迁域": 迁域,
         "总览": 总览(c),
     }
+    # 契约四字段在主核顶层同形投影一份：桥纽核吐源域、目标域、
+    # 迁链封印有无、桥域前缀（权威值仍在「迁域」块 / 迁徙册）。
+    if isinstance(迁域, dict) and "核对异常" not in 迁域:
+        for 键 in ("源域", "目标域", "桥号", "桥域前缀", "迁链封印有无",
+                   "封印号", "封印串", "双忙", "源忙", "目标忙"):
+            if 键 in 迁域:
+                核[键] = 迁域[键]
+    return 核

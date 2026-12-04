@@ -130,6 +130,40 @@ th { background: #eef3f9; color: var(--次); font-weight: 600; }
 .错 { color: #a33; white-space: pre-wrap; }
 .过 { color: #1a7a4c; font-weight: 700; }
 .漂 { color: var(--洋红); font-weight: 700; }
+.讯红 { color: #c0392b; font-weight: 700; }
+.讯绿 { color: #1a7a4c; font-weight: 700; }
+
+/* 桥迁域：源空闲灯（绿）与目标忙灯（洋红）严格分色 */
+.灯排 { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 12px 0; }
+.灯牌 {
+  display: flex; align-items: center; gap: 10px;
+  background: linear-gradient(180deg, #f4f8fc, #eef3f9);
+  border: 1px solid var(--线); border-radius: 12px; padding: 10px 14px;
+}
+.灯文 { display: flex; flex-direction: column; gap: 2px; }
+.灯文 b { font-size: 14px; color: var(--墨); }
+.灯文 span { font-size: 12px; }
+.灯 {
+  width: 18px; height: 18px; border-radius: 50%;
+  background: #9aa4b2; display: inline-block; flex: none;
+  box-shadow: 0 0 0 3px rgba(16, 19, 26, 0.06);
+}
+.灯源空 { background: #1a7a4c; box-shadow: 0 0 10px rgba(26, 122, 76, 0.75); }
+.灯源忙 { background: #e0a32e; box-shadow: 0 0 10px rgba(224, 163, 46, 0.75); }
+.灯目忙 { background: #d6408f; box-shadow: 0 0 12px rgba(214, 64, 143, 0.85); }
+.灯目闲 { background: #1a7a4c; box-shadow: 0 0 10px rgba(26, 122, 76, 0.75); }
+.灯箭 { font-size: 20px; font-weight: 800; color: var(--冰深); }
+.灯注 { font-size: 12px; color: var(--次); margin-bottom: 10px; }
+.封卡 {
+  border: 1px dashed var(--冰深); border-radius: 12px;
+  background: rgba(126, 200, 227, 0.08); padding: 14px; margin-top: 8px;
+}
+.封卡 h3 { margin: 0 0 10px; font-size: 15px; }
+.样张串 { font-size: 13px; color: var(--墨); margin: 8px 0 0; word-break: break-all; }
+.样张串 code {
+  background: #fff; border: 1px solid var(--线); border-radius: 6px;
+  padding: 2px 8px; font-family: ui-monospace, Menlo, Consolas, monospace; color: var(--冰深);
+}
 @media (max-width: 860px) {
   .壳 { grid-template-columns: 1fr; }
   .右坞 { order: 0; height: auto; position: relative; border-left: 0; border-bottom: 1px solid #243044; }

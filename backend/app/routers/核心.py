@@ -1,8 +1,10 @@
-from fastapi import APIRouter, HTTPException
+from typing import Optional
+
+from fastapi import APIRouter, Body, HTTPException
 from pydantic import BaseModel
 
 from app.db import 连接
-from app.modules import 桥纽栈
+from app.modules import 桥纽栈, 桥迁域闸
 
 api = APIRouter()
 
@@ -36,9 +38,11 @@ def 空桩列表():
 @api.get("/网域袋")
 def 列域():
     c = 连接()
-    rows = [行(r) for r in c.execute("SELECT * FROM 网域袋 ORDER BY 入册时, 域号").fetchall()]
-    c.close()
-    return rows
+    try:
+        rows = [行(r) for r in c.execute("SELECT * FROM 网域袋 ORDER BY 入册时, 域号").fetchall()]
+        return 桥迁域闸.网域袋视图(c, rows)
+    finally:
+        c.close()
 
 
 @api.get("/对端口")
@@ -52,9 +56,11 @@ def 列对():
 @api.get("/桥盘台")
 def 列桥():
     c = 连接()
-    rows = [行(r) for r in c.execute("SELECT * FROM 桥盘台 ORDER BY 建时 DESC").fetchall()]
-    c.close()
-    return rows
+    try:
+        rows = [行(r) for r in c.execute("SELECT * FROM 桥盘台 ORDER BY 建时 DESC").fetchall()]
+        return 桥迁域闸.桥盘台视图(c, rows)
+    finally:
+        c.close()
 
 
 @api.get("/挂缆单")
@@ -183,5 +189,131 @@ def 一试(body: 试体):
         return 桥纽栈.通断一试(c, body.源口, body.目标口)
     except 桥纽栈.桥纽异常 as e:
         raise HTTPException(400, str(e)) from e
+    finally:
+        c.close()
+
+
+# ===========================================================================
+# 桥迁域闸（题 16：bridge-migrate-ns）
+# ===========================================================================
+class 迁域体(BaseModel):
+    桥号: str = ""
+    目标域: str = ""
+
+
+@api.post("/桥迁域")
+@api.post("/再迁")
+@api.post("/迁徙桥")
+def 桥迁域端点(body: 迁域体 = Body(default_factory=迁域体)):
+    """源桥连同挂缆迁域；成功交出迁链封印（源域/目标域/桥号/封印号）。
+
+    首迁与再迁同一闸口；每次都签发新封印号。空体亦可（自动选最新桥、
+    按写死样张甲->乙自动翻向）。
+    """
+    c = 连接()
+    try:
+        return 桥迁域闸.桥迁域(c, body.桥号, body.目标域)
+    except 桥纽栈.桥纽异常 as e:
+        raise HTTPException(400, str(e)) from e
+    finally:
+        c.close()
+
+
+class 回写源体(BaseModel):
+    桥号: str = ""
+    # None = 未带凭证，按桥碰册上当前封；"" = 显式空封印栏 -> 迁链封印空。
+    封印号: Optional[str] = None
+    封印串: str = ""
+    源口: str = ""
+
+
+@api.post("/回写源")
+@api.post("/回写源口")
+@api.post("/源口回写")
+def 回写源端点(body: 回写源体 = Body(default_factory=回写源体)):
+    """对源域口回写：必须碰迁链封印；无封/空封/串桥一律红且不落假忙。"""
+    c = 连接()
+    try:
+        return 桥迁域闸.回写源(
+            c,
+            桥号=body.桥号,
+            封印号=body.封印号,
+            封印串=body.封印串,
+            源口=body.源口,
+        )
+    except 桥纽栈.桥纽异常 as e:
+        raise HTTPException(400, str(e)) from e
+    finally:
+        c.close()
+
+
+class 抽封体(BaseModel):
+    封印号: str = ""
+    桥号: str = ""
+
+
+@api.post("/抽迁链封印")
+def 抽封端点(body: 抽封体 = Body(default_factory=抽封体)):
+    c = 连接()
+    try:
+        return 桥迁域闸.抽封印(c, body.封印号, body.桥号)
+    except 桥纽栈.桥纽异常 as e:
+        raise HTTPException(400, str(e)) from e
+    finally:
+        c.close()
+
+
+@api.post("/迁域拉起核验")
+def 拉起核验端点():
+    """拉起核验：半截迁徙收口，禁双忙。"""
+    c = 连接()
+    try:
+        return 桥迁域闸.拉起核验(c)
+    finally:
+        c.close()
+
+
+@api.get("/迁域核")
+def 迁域核端点():
+    c = 连接()
+    try:
+        return 桥迁域闸.迁域核(c)
+    finally:
+        c.close()
+
+
+@api.get("/迁徙册")
+def 迁徙册端点():
+    c = 连接()
+    try:
+        return 桥迁域闸.列迁徙册(c)
+    finally:
+        c.close()
+
+
+@api.get("/迁链封印")
+def 封印列端点():
+    """迁链封印通道即迁徙册；返回册上全部封印行。"""
+    c = 连接()
+    try:
+        return 桥迁域闸.列迁徙册(c)
+    finally:
+        c.close()
+
+
+@api.get("/迁写日志")
+def 迁写日志端点(键: str = ""):
+    c = 连接()
+    try:
+        return 桥迁域闸.列迁写日志(c, 键)
+    finally:
+        c.close()
+
+
+@api.get("/源回写账")
+def 源回写账端点():
+    c = 连接()
+    try:
+        return 桥迁域闸.列源回写账(c)
     finally:
         c.close()
